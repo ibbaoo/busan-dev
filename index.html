@@ -407,8 +407,8 @@
         };
 
         // --- Task Modal Component (View/Edit Modes) ---
-        const TaskModal = ({ task, onClose, onUpdate, onDelete, theme, availableGroups = [] }) => {
-            const [mode, setMode] = useState('view'); // 'view' | 'edit'
+        const TaskModal = ({ task, onClose, onUpdate, onDelete, theme, availableGroups = [], onAddGroup }) => {
+            const [mode, setMode] = useState('edit'); // Always 'edit' now
             const [tempCategoryName, setTempCategoryName] = useState('');
             const [isAddingNewCategory, setIsAddingNewCategory] = useState(false);
             const [newSubtaskCategory, setNewSubtaskCategory] = useState('General');
@@ -428,7 +428,6 @@
             // Ensure task.categories are also available if not in list
             const allGroups = Array.from(new Set([...groupOptions, ...(task.categories || [])]));
 
-
             // Helpers
             const toggleTag = (tagName) => {
                 const currentTags = task.categories || [];
@@ -439,14 +438,6 @@
                     newTags = [...currentTags, tagName];
                 }
                 onUpdate({ categories: newTags });
-            };
-
-            const toggleSection = (sectionKey) => {
-                const currentCollapsed = task.collapsedTags || [];
-                const newCollapsed = currentCollapsed.includes(sectionKey) 
-                    ? currentCollapsed.filter(k => k !== sectionKey)
-                    : [...currentCollapsed, sectionKey];
-                onUpdate({ collapsedTags: newCollapsed });
             };
 
             const addLink = () => {
@@ -488,31 +479,21 @@
                                             {task.assignee || task.status}
                                         </div>
                                         {/* Priority Selector */}
-                                        {mode === 'edit' ? (
-                                            <div className="flex gap-1 p-1 rounded-lg border bg-opacity-10" style={{ borderColor: theme.card.borderColor }}>
-                                                {['Low', 'Medium', 'High'].map(p => (
-                                                    <button key={p} onClick={() => { onUpdate({ priority: p }); }} className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded-md transition-all ${task.priority === p ? 'shadow-sm text-white' : 'opacity-50'}`} style={task.priority === p ? { backgroundColor: p === 'High' ? '#ef4444' : p === 'Medium' ? '#f97316' : '#3b82f6' } : { color: theme.textSec.color }}>{p}</button>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <div className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${task.priority === 'High' ? 'bg-red-500/10 text-red-500 border-red-500/20' : task.priority === 'Medium' ? 'bg-orange-500/10 text-orange-500 border-orange-500/20' : 'bg-blue-500/10 text-blue-500 border-blue-500/20'}`}>
-                                                {task.priority}
-                                            </div>
-                                        )}
+                                        <div className="flex gap-1 p-1 rounded-lg border bg-opacity-10" style={{ borderColor: theme.card.borderColor }}>
+                                            {['Low', 'Medium', 'High'].map(p => (
+                                                <button key={p} onClick={() => { onUpdate({ priority: p }); }} className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded-md transition-all ${task.priority === p ? 'shadow-sm text-white' : 'opacity-50'}`} style={task.priority === p ? { backgroundColor: p === 'High' ? '#ef4444' : p === 'Medium' ? '#f97316' : '#3b82f6' } : { color: theme.textSec.color }}>{p}</button>
+                                            ))}
+                                        </div>
                                     </div>
                                     <EditableText 
                                         text={task.text} 
                                         onUpdate={(txt) => onUpdate({ text: txt })} 
                                         className="text-2xl font-bold leading-tight" 
                                         style={theme.textMain} 
-                                        readOnly={mode === 'view'}
                                         placeholder="Task Title" 
                                     />
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <button onClick={() => { setMode(mode === 'view' ? 'edit' : 'view'); }} className={`p-2 rounded-full transition-colors ${mode === 'edit' ? 'bg-green-500 text-white shadow-lg' : 'hover:bg-black/5'}`} style={mode === 'view' ? { color: theme.textSec.color } : {}}>
-                                        {mode === 'view' ? <Edit3 className="w-5 h-5" /> : <Save className="w-5 h-5" />}
-                                    </button>
                                     <button onClick={handleClose} className="p-2 rounded-full hover:bg-black/5 transition-colors" style={{ color: theme.textSec.color }}><X className="w-6 h-6" /></button>
                                 </div>
                             </div>
@@ -521,18 +502,12 @@
                             <div className="flex items-center gap-2">
                                 <div className="flex items-center gap-2 text-sm font-medium flex-1" style={theme.textSec}>
                                     <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-500"><Calendar className="w-4 h-4" /></div>
-                                    {mode === 'edit' ? (
-                                        <input type="date" value={task.deadline || ''} onChange={(e) => onUpdate({ deadline: e.target.value })} className="bg-transparent outline-none cursor-pointer w-full" style={{ color: theme.textMain.color }} />
-                                    ) : (
-                                        <span style={{ color: theme.textMain.color }}>{task.deadline ? new Date(task.deadline).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : 'No Deadline'}</span>
-                                    )}
+                                    <input type="date" value={task.deadline || ''} onChange={(e) => onUpdate({ deadline: e.target.value })} className="bg-transparent outline-none cursor-pointer w-full" style={{ color: theme.textMain.color }} />
                                 </div>
-                                {mode === 'edit' && (
-                                    <div className="flex gap-2">
-                                        <button onClick={() => { onUpdate({ deadline: getLocalISODate(0) }); }} className="px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide bg-opacity-10 hover:bg-opacity-20 transition-all border" style={{ backgroundColor: theme.accent, borderColor: 'transparent', color: theme.textMain.color }}>Today</button>
-                                        <button onClick={() => { onUpdate({ deadline: getLocalISODate(1) }); }} className="px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide transition-all border hover:opacity-80" style={{ borderColor: theme.card.borderColor, color: theme.textSec.color }}>Tom.</button>
-                                    </div>
-                                )}
+                                <div className="flex gap-2">
+                                    <button onClick={() => { onUpdate({ deadline: getLocalISODate(0) }); }} className="px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide bg-opacity-10 hover:bg-opacity-20 transition-all border" style={{ backgroundColor: theme.accent, borderColor: 'transparent', color: theme.textMain.color }}>Today</button>
+                                    <button onClick={() => { onUpdate({ deadline: getLocalISODate(1) }); }} className="px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide transition-all border hover:opacity-80" style={{ borderColor: theme.card.borderColor, color: theme.textSec.color }}>Tom.</button>
+                                </div>
                             </div>
                         </div>
 
@@ -546,152 +521,58 @@
                                     {(task.categories || []).map(cat => (
                                         <div key={cat} className="group flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all border-2 shadow-sm" style={{ backgroundColor: theme.input.backgroundColor, borderColor: theme.card.borderColor, color: theme.textMain.color }}>
                                             {cat}
-                                            {mode === 'edit' && (
-                                                <button onClick={() => toggleTag(cat)} className="hover:text-red-500 ml-1"><X className="w-3 h-3" /></button>
-                                            )}
+                                            <button onClick={() => toggleTag(cat)} className="hover:text-red-500 ml-1"><X className="w-3 h-3" /></button>
                                         </div>
                                     ))}
                                     
-                                    {/* Edit Mode: Add New Group */}
-                                    {mode === 'edit' && (
-                                        <>
-                                            {isAddingNewCategory ? (
-                                                <div className="flex items-center gap-1 px-3 py-1.5 rounded-xl border-2 animate-slide-up" style={{ borderColor: theme.accent }}>
-                                                    <input autoFocus className="bg-transparent outline-none text-sm font-bold w-32" style={{ color: theme.textMain.color }} placeholder="Group Name..." value={tempCategoryName} onChange={(e) => setTempCategoryName(e.target.value)} onKeyDown={(e) => { if(e.key === 'Enter' && tempCategoryName.trim()) { toggleTag(tempCategoryName.trim()); setIsAddingNewCategory(false); setTempCategoryName(''); } }} />
-                                                    <button onClick={() => { if(tempCategoryName.trim()) { toggleTag(tempCategoryName.trim()); setIsAddingNewCategory(false); setTempCategoryName(''); }}}><Check className="w-4 h-4 text-green-500" /></button>
-                                                </div>
-                                            ) : (
-                                                <div className="flex items-center gap-2">
-                                                    {/* Dropdown for existing groups */}
-                                                    <select 
-                                                        className="px-4 py-2 rounded-xl text-sm font-bold border-2 outline-none cursor-pointer hover:opacity-80 transition-all"
-                                                        style={{ backgroundColor: theme.card.backgroundColor, borderColor: theme.textSec.color, color: theme.textSec.color }}
-                                                        onChange={(e) => { if(e.target.value === '__new__') { setIsAddingNewCategory(true); } else if(e.target.value) { toggleTag(e.target.value); } e.target.value = ''; }}
-                                                        value=""
-                                                    >
-                                                        <option value="" disabled>+ Add Group</option>
-                                                        {allGroups.filter(g => !(task.categories || []).includes(g)).map(g => (
-                                                            <option key={g} value={g} style={{ backgroundColor: theme.card.backgroundColor, color: theme.textMain.color }}>{g}</option>
-                                                        ))}
-                                                        <option value="__new__" style={{ backgroundColor: theme.card.backgroundColor, color: theme.accent }}>+ Create New...</option>
-                                                    </select>
-                                                </div>
-                                            )}
-                                        </>
+                                    {/* Add New Group */}
+                                    {isAddingNewCategory ? (
+                                        <div className="flex items-center gap-1 px-3 py-1.5 rounded-xl border-2 animate-slide-up" style={{ borderColor: theme.accent }}>
+                                            <input 
+                                                autoFocus 
+                                                className="bg-transparent outline-none text-sm font-bold w-32" 
+                                                style={{ color: theme.textMain.color }} 
+                                                placeholder="Group Name..." 
+                                                value={tempCategoryName} 
+                                                onChange={(e) => setTempCategoryName(e.target.value)} 
+                                                onKeyDown={(e) => { 
+                                                    if(e.key === 'Enter' && tempCategoryName.trim()) { 
+                                                        const name = tempCategoryName.trim();
+                                                        toggleTag(name); 
+                                                        onAddGroup(name); // Persist
+                                                        setIsAddingNewCategory(false); 
+                                                        setTempCategoryName(''); 
+                                                    } 
+                                                }} 
+                                            />
+                                            <button onClick={() => { 
+                                                if(tempCategoryName.trim()) { 
+                                                    const name = tempCategoryName.trim();
+                                                    toggleTag(name); 
+                                                    onAddGroup(name); // Persist
+                                                    setIsAddingNewCategory(false); 
+                                                    setTempCategoryName(''); 
+                                                }
+                                            }}><Check className="w-4 h-4 text-green-500" /></button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-2">
+                                            {/* Dropdown for existing groups */}
+                                            <select 
+                                                className="px-4 py-2 rounded-xl text-sm font-bold border-2 outline-none cursor-pointer hover:opacity-80 transition-all"
+                                                style={{ backgroundColor: theme.card.backgroundColor, borderColor: theme.textSec.color, color: theme.textSec.color }}
+                                                onChange={(e) => { if(e.target.value === '__new__') { setIsAddingNewCategory(true); } else if(e.target.value) { toggleTag(e.target.value); } e.target.value = ''; }}
+                                                value=""
+                                            >
+                                                <option value="" disabled>+ Add Group</option>
+                                                {allGroups.filter(g => !(task.categories || []).includes(g)).map(g => (
+                                                    <option key={g} value={g} style={{ backgroundColor: theme.card.backgroundColor, color: theme.textMain.color }}>{g}</option>
+                                                ))}
+                                                <option value="__new__" style={{ backgroundColor: theme.card.backgroundColor, color: theme.accent }}>+ Create New...</option>
+                                            </select>
+                                        </div>
                                     )}
                                 </div>
-                            </div>
-
-                            {/* 2. Subtasks Section */}
-                            <div className="space-y-4">
-                                <h5 className="text-[10px] font-bold uppercase tracking-widest opacity-50 flex items-center gap-2" style={theme.textSec}><ListTodo className="w-3 h-3" /> Subtasks</h5>
-                                
-                                {allGroups.filter(cat => (task.categories || []).includes(cat) || (task.subtasks || []).some(s => s.category === cat)).map(cat => {
-                                    const subItems = (task.subtasks || []).filter(s => (s.category || 'General') === cat);
-                                    // If no subtasks and not a selected category, skip (unless general fallback)
-                                    if (subItems.length === 0 && !(task.categories || []).includes(cat) && cat !== 'General') return null;
-                                    
-                                    const isCollapsed = (task.collapsedTags || []).includes(`subtasks-${cat}`);
-
-                                    return (
-                                        <div key={cat} className="animate-slide-up">
-                                            <button 
-                                                onClick={() => toggleSection(`subtasks-${cat}`)}
-                                                className="w-full flex items-center justify-between mb-2 group"
-                                            >
-                                                <div className="flex items-center gap-2">
-                                                    <h6 className="text-[11px] font-bold uppercase opacity-60" style={theme.textSec}>{cat}</h6>
-                                                    <div className="h-[1px] w-full bg-current opacity-10 flex-1"></div>
-                                                    <span className="text-[10px] opacity-40 font-mono">({subItems.length})</span>
-                                                </div>
-                                                <div className={`transform transition-transform ${isCollapsed ? '-rotate-90' : 'rotate-0'}`}>
-                                                    <ChevronDown className="w-4 h-4 opacity-40 group-hover:opacity-100" />
-                                                </div>
-                                            </button>
-                                            
-                                            {!isCollapsed && (
-                                                <div className="space-y-2">
-                                                    {subItems.map(subtask => (
-                                                        <div key={subtask.id} className="group p-3 rounded-2xl border transition-all hover:shadow-sm animate-fade-in" style={{ borderColor: theme.card.borderColor, backgroundColor: theme.appContainer.backgroundColor }}>
-                                                            <div className="flex items-start gap-3">
-                                                                <button 
-                                                                    onClick={() => {
-                                                                        onUpdate({ 
-                                                                            subtasks: task.subtasks.map(s => s.id === subtask.id ? { ...s, completed: !s.completed } : s)
-                                                                        });
-                                                                    }} 
-                                                                    className={`mt-0.5 w-5 h-5 rounded-md border-2 flex-shrink-0 flex items-center justify-center transition-all ${subtask.completed ? 'border-transparent' : 'border-gray-300'}`} 
-                                                                    style={subtask.completed ? { backgroundColor: theme.accent } : { borderColor: theme.isDark ? '#444' : '#ddd' }}
-                                                                >
-                                                                    {subtask.completed && <Check className="w-3.5 h-3.5 text-black" strokeWidth={3} />}
-                                                                </button>
-                                                                <div className="flex-1 min-w-0">
-                                                                    <EditableText 
-                                                                        text={subtask.text} 
-                                                                        onUpdate={(txt) => onUpdate({ subtasks: task.subtasks.map(s => s.id === subtask.id ? { ...s, text: txt } : s) })} 
-                                                                        className={`text-sm transition-all ${subtask.completed ? 'line-through opacity-50' : ''}`} 
-                                                                        style={theme.textMain}
-                                                                        readOnly={mode === 'view'} 
-                                                                    />
-                                                                </div>
-                                                                {mode === 'edit' && (
-                                                                    <div className="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                                        <button onClick={() => { onUpdate({ subtasks: task.subtasks.filter(s => s.id !== subtask.id) }); }} className="p-1.5 hover:bg-red-500/10 rounded-lg text-red-500"><Trash2 className="w-4 h-4" /></button>
-                                                                    </div>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
-                                })}
-
-                                {mode === 'edit' && (
-                                    <div className="relative pt-2">
-                                        <div className="absolute left-3 top-5"><Plus className="w-4 h-4 opacity-50" style={theme.textSec} /></div>
-                                        <input 
-                                            placeholder="Add new step..." 
-                                            className="w-full pl-9 pr-4 py-3 rounded-2xl outline-none text-sm font-medium transition-all focus:ring-2 focus:ring-opacity-50"
-                                            style={{ ...theme.input, focusRingColor: theme.accent }}
-                                            onKeyDown={(e) => { 
-                                                if(e.key === 'Enter' && e.target.value.trim()){ 
-                                                    const newSub = { id: generateId(), text: e.target.value.trim(), completed: false, category: newSubtaskCategory };
-                                                    // Add category to task if not exists
-                                                    const currentCats = task.categories || ['General'];
-                                                    const newCats = currentCats.includes(newSubtaskCategory) ? currentCats : [...currentCats, newSubtaskCategory];
-                                                    onUpdate({ 
-                                                        categories: newCats,
-                                                        subtasks: [...(task.subtasks || []), newSub] 
-                                                    });
-                                                    e.target.value = ''; 
-                                                }
-                                            }}
-                                        />
-                                        <div className="flex justify-end mt-2">
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-[10px] uppercase font-bold" style={theme.textSec}>Add to:</span>
-                                                <select 
-                                                    value={newSubtaskCategory} 
-                                                    onChange={(e) => setNewSubtaskCategory(e.target.value)}
-                                                    className="bg-transparent text-xs font-bold outline-none cursor-pointer"
-                                                    style={{ color: theme.accent }}
-                                                >
-                                                    {allGroups.map(c => (
-                                                        <option 
-                                                            key={c} 
-                                                            value={c} 
-                                                            style={{ backgroundColor: theme.card.backgroundColor, color: theme.textMain.color }}
-                                                        >
-                                                            {c}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
                             </div>
 
                             {/* 3. Links Section (With Categories) */}
@@ -701,102 +582,78 @@
                                 {allGroups.filter(cat => (task.categories || []).includes(cat) || (task.links || []).some(l => l.category === cat)).map(cat => {
                                     const catLinks = (task.links || []).filter(l => (l.category || 'General') === cat);
                                     if (catLinks.length === 0) return null;
-                                    const isCollapsed = (task.collapsedTags || []).includes(`links-${cat}`);
-
+                                    
                                     return (
                                         <div key={cat} className="animate-slide-up">
-                                            <button 
-                                                onClick={() => toggleSection(`links-${cat}`)}
-                                                className="w-full flex items-center justify-between mb-2 group"
-                                            >
-                                                <div className="flex items-center gap-2">
-                                                    <h6 className="text-[11px] font-bold uppercase opacity-60" style={theme.textSec}>{cat}</h6>
-                                                    <div className="h-[1px] w-full bg-current opacity-10 flex-1"></div>
-                                                    <span className="text-[10px] opacity-40 font-mono">({catLinks.length})</span>
-                                                </div>
-                                                <div className={`transform transition-transform ${isCollapsed ? '-rotate-90' : 'rotate-0'}`}>
-                                                    <ChevronDown className="w-4 h-4 opacity-40 group-hover:opacity-100" />
-                                                </div>
-                                            </button>
+                                            <div className="flex items-center gap-2 mb-2">
+                                                <h6 className="text-[11px] font-bold uppercase opacity-60" style={theme.textSec}>{cat}</h6>
+                                                <div className="h-[1px] w-full bg-current opacity-10 flex-1"></div>
+                                                <span className="text-[10px] opacity-40 font-mono">({catLinks.length})</span>
+                                            </div>
 
-                                            {!isCollapsed && (
-                                                <div className="space-y-2">
-                                                    {catLinks.map(link => (
-                                                        <div key={link.id} className="flex items-center gap-3 p-3 rounded-xl border group hover:shadow-sm transition-all animate-fade-in" style={{ borderColor: theme.card.borderColor, backgroundColor: theme.appContainer.backgroundColor }}>
-                                                            <div className="p-2 rounded-full bg-blue-500/10 text-blue-500"><LinkIcon className="w-4 h-4" /></div>
-                                                            <a href={link.url} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 hover:underline">
-                                                                <div className="text-sm font-bold truncate" style={theme.textMain}>{link.title}</div>
-                                                                <div className="text-xs truncate opacity-50" style={theme.textSec}>{link.url}</div>
-                                                            </a>
-                                                            {mode === 'edit' && (
-                                                                <button onClick={() => deleteLink(link.id)} className="p-2 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 className="w-4 h-4" /></button>
-                                                            )}
-                                                            {mode === 'view' && (
-                                                                <a href={link.url} target="_blank" rel="noopener noreferrer" className="p-2 opacity-50 hover:opacity-100"><ExternalLink className="w-4 h-4" /></a>
-                                                            )}
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
+                                            <div className="space-y-2">
+                                                {catLinks.map(link => (
+                                                    <div key={link.id} className="flex items-center gap-3 p-3 rounded-xl border group hover:shadow-sm transition-all animate-fade-in" style={{ borderColor: theme.card.borderColor, backgroundColor: theme.appContainer.backgroundColor }}>
+                                                        <div className="p-2 rounded-full bg-blue-500/10 text-blue-500"><LinkIcon className="w-4 h-4" /></div>
+                                                        <a href={link.url} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 hover:underline">
+                                                            <div className="text-sm font-bold truncate" style={theme.textMain}>{link.title}</div>
+                                                            <div className="text-xs truncate opacity-50" style={theme.textSec}>{link.url}</div>
+                                                        </a>
+                                                        <button onClick={() => deleteLink(link.id)} className="p-2 text-red-500 hover:bg-red-500/10 rounded-lg"><Trash2 className="w-4 h-4" /></button>
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
                                     )
                                 })}
 
-                                {mode === 'edit' && (
-                                    isAddingLink ? (
-                                        <div className="p-3 rounded-xl border space-y-2 animate-slide-up" style={{ borderColor: theme.accent, backgroundColor: theme.appContainer.backgroundColor }}>
-                                            <input className="w-full bg-transparent text-sm font-bold outline-none" placeholder="Link Title (optional)" value={newLinkTitle} onChange={e => setNewLinkTitle(e.target.value)} style={{ color: theme.textMain.color }} />
-                                            <div className="flex items-center gap-2">
-                                                <input className="flex-1 bg-transparent text-xs outline-none" placeholder="https://..." autoFocus value={newLinkUrl} onChange={e => setNewLinkUrl(e.target.value)} style={{ color: theme.textMain.color }} onKeyDown={e => e.key === 'Enter' && addLink()} />
-                                            </div>
-                                            <div className="flex justify-end items-center gap-2 mt-1">
-                                                <span className="text-[10px] uppercase font-bold" style={theme.textSec}>Add to:</span>
-                                                <select 
-                                                    value={newLinkCategory} 
-                                                    onChange={(e) => setNewLinkCategory(e.target.value)}
-                                                    className="bg-transparent text-xs font-bold outline-none cursor-pointer"
-                                                    style={{ color: theme.accent }}
-                                                >
-                                                    {allGroups.map(c => (
-                                                        <option 
-                                                            key={c} 
-                                                            value={c}
-                                                            style={{ backgroundColor: theme.card.backgroundColor, color: theme.textMain.color }}
-                                                        >
-                                                            {c}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                            <div className="flex items-center gap-2 mt-2">
-                                                <button onClick={addLink} className="text-xs font-bold px-3 py-1 bg-green-500 text-white rounded-lg flex-1">Add Link</button>
-                                                <button onClick={() => setIsAddingLink(false)} className="text-xs font-bold px-3 py-1 rounded-lg border" style={{ color: theme.textSec.color, borderColor: theme.card.borderColor }}>Cancel</button>
-                                            </div>
+                                {isAddingLink ? (
+                                    <div className="p-3 rounded-xl border space-y-2 animate-slide-up" style={{ borderColor: theme.accent, backgroundColor: theme.appContainer.backgroundColor }}>
+                                        <input className="w-full bg-transparent text-sm font-bold outline-none" placeholder="Link Title (optional)" value={newLinkTitle} onChange={e => setNewLinkTitle(e.target.value)} style={{ color: theme.textMain.color }} />
+                                        <div className="flex items-center gap-2">
+                                            <input className="flex-1 bg-transparent text-xs outline-none" placeholder="https://..." autoFocus value={newLinkUrl} onChange={e => setNewLinkUrl(e.target.value)} style={{ color: theme.textMain.color }} onKeyDown={e => e.key === 'Enter' && addLink()} />
                                         </div>
-                                    ) : (
-                                        <button onClick={() => { setIsAddingLink(true); }} className="w-full py-2 border border-dashed rounded-xl text-xs font-bold opacity-50 hover:opacity-100 transition-all flex items-center justify-center gap-2" style={{ borderColor: theme.textSec.color, color: theme.textSec.color }}>
-                                            <Plus className="w-3 h-3" /> Add Link
-                                        </button>
-                                    )
+                                        <div className="flex justify-end items-center gap-2 mt-1">
+                                            <span className="text-[10px] uppercase font-bold" style={theme.textSec}>Add to:</span>
+                                            <select 
+                                                value={newLinkCategory} 
+                                                onChange={(e) => setNewLinkCategory(e.target.value)}
+                                                className="bg-transparent text-xs font-bold outline-none cursor-pointer"
+                                                style={{ color: theme.accent }}
+                                            >
+                                                {allGroups.map(c => (
+                                                    <option 
+                                                        key={c} 
+                                                        value={c} 
+                                                        style={{ backgroundColor: theme.card.backgroundColor, color: theme.textMain.color }}
+                                                    >
+                                                        {c}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div className="flex items-center gap-2 mt-2">
+                                            <button onClick={addLink} className="text-xs font-bold px-3 py-1 bg-green-500 text-white rounded-lg flex-1">Add Link</button>
+                                            <button onClick={() => setIsAddingLink(false)} className="text-xs font-bold px-3 py-1 rounded-lg border" style={{ color: theme.textSec.color, borderColor: theme.card.borderColor }}>Cancel</button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <button onClick={() => { setIsAddingLink(true); }} className="w-full py-2 border border-dashed rounded-xl text-xs font-bold opacity-50 hover:opacity-100 transition-all flex items-center justify-center gap-2" style={{ borderColor: theme.textSec.color, color: theme.textSec.color }}>
+                                        <Plus className="w-3 h-3" /> Add Link
+                                    </button>
                                 )}
                             </div>
 
                             {/* 4. Description Section (Moved to Bottom) */}
                             <div className="space-y-3">
                                 <h5 className="text-[10px] font-bold uppercase tracking-widest opacity-50 flex items-center gap-2" style={theme.textSec}><Edit3 className="w-3 h-3" /> Description</h5>
-                                {mode === 'edit' ? (
-                                    <textarea 
-                                        value={task.description || ''} 
-                                        onChange={(e) => onUpdate({ description: e.target.value })} 
-                                        className="w-full bg-transparent border rounded-xl p-3 text-sm min-h-[100px] outline-none focus:ring-2 focus:ring-opacity-50 transition-all"
-                                        placeholder="Add details..."
-                                        style={{ borderColor: theme.card.borderColor, color: theme.textMain.color, ...theme.input, '--tw-ring-color': theme.accent }}
-                                    />
-                                ) : (
-                                    <div className="text-sm whitespace-pre-wrap leading-relaxed" style={theme.textMain}>
-                                        {task.description || <span className="opacity-40 italic">No description provided.</span>}
-                                    </div>
-                                )}
+                                <textarea 
+                                    value={task.description || ''} 
+                                    onChange={(e) => onUpdate({ description: e.target.value })} 
+                                    className="w-full bg-transparent border rounded-xl p-3 text-sm min-h-[100px] outline-none focus:ring-2 focus:ring-opacity-50 transition-all"
+                                    placeholder="Add details..."
+                                    style={{ borderColor: theme.card.borderColor, color: theme.textMain.color, ...theme.input, '--tw-ring-color': theme.accent }}
+                                />
                             </div>
 
                         </div>
@@ -844,14 +701,8 @@
                     {!isCollapsed && (
                         <div className="space-y-3 pl-2 border-l-2 border-dashed ml-2" style={{ borderColor: theme.card.borderColor }}>
                             {tasks.map((task) => {
-                                const subtaskCount = task.subtasks ? task.subtasks.length : 0;
-                                const subtaskCompleted = task.subtasks ? task.subtasks.filter(st => st.completed).length : 0;
-                                const progress = subtaskCount > 0 ? (subtaskCompleted / subtaskCount) * 100 : 0;
                                 const isOverdue = task.deadline && new Date(task.deadline) < new Date(new Date().setHours(0,0,0,0));
                                 
-                                // Calculate priority weight for sorting or visual cue
-                                // const priorityColor = task.priority === 'High' ? 'text-red-500' : task.priority === 'Medium' ? 'text-orange-500' : 'text-blue-500';
-
                                 return (
                                     <div 
                                         key={`${group}-${task.id}`}
@@ -909,12 +760,6 @@
                                                     <User className="w-3 h-3" /> {task.assignee || task.status}
                                                 </div>
 
-                                                {subtaskCount > 0 && (
-                                                    <div className="flex items-center gap-1 text-[10px] font-bold" style={{ color: progress === 100 ? '#10b981' : theme.textSec.color }}>
-                                                        <CheckCircle2 className="w-3 h-3" /> {subtaskCompleted}/{subtaskCount}
-                                                    </div>
-                                                )}
-
                                                 {isOverdue && (
                                                     <div className="text-red-500 flex items-center gap-1 text-[10px] font-bold">
                                                         <AlertTriangle className="w-3 h-3" /> Due
@@ -922,12 +767,6 @@
                                                 )}
                                             </div>
                                         </div>
-
-                                        {subtaskCount > 0 && (
-                                            <div className="h-0.5 w-full bg-gray-200/50 dark:bg-gray-700/50 rounded-full mt-3 overflow-hidden">
-                                                <div className="h-full transition-all duration-500 rounded-full" style={{ width: `${progress}%`, backgroundColor: theme.accent }}></div>
-                                            </div>
-                                        )}
                                     </div>
                                 );
                             })}
@@ -949,6 +788,7 @@
             const [isDarkMode, setIsDarkMode] = useState(true); 
             const [accentColor, setAccentColor] = useState('#3b82f6'); // Default Blue for Dev
             const [activeColId, setActiveColId] = useState('Bao');
+            const [customGroups, setCustomGroups] = useState([]);
             
             const [groupCollapseState, setGroupCollapseState] = useState({});
 
@@ -1027,6 +867,7 @@
                             if (data.tasks) setTasks(data.tasks); 
                             if (data.isDarkMode !== undefined) setIsDarkMode(data.isDarkMode); 
                             if (data.accentColor) setAccentColor(data.accentColor); 
+                            if (data.customGroups) setCustomGroups(data.customGroups);
                         } 
                     } 
                 }, (error) => { console.error("Sync error:", error); }); 
@@ -1096,6 +937,15 @@
                     lastUpdated: new Date().toISOString(),
                     ...extraData
                 }, { merge: true }).catch(err => console.error("Save error:", err));
+            };
+
+            const handleAddGroup = (newGroup) => {
+                if (!DEFAULT_GROUPS.includes(newGroup) && !customGroups.includes(newGroup)) {
+                    const newGroups = [...customGroups, newGroup];
+                    setCustomGroups(newGroups);
+                    // Pass current tasks to avoid race conditions/data loss in merge
+                    saveToFirestore(tasks, { customGroups: newGroups });
+                }
             };
 
             // Used for text inputs to prevent hammering DB
@@ -1339,6 +1189,8 @@
                         onUpdate={(updates) => updateTaskGeneric(activeTask.id, updates)}
                         onDelete={() => deleteTask(activeTask.id)}
                         theme={theme}
+                        availableGroups={[...DEFAULT_GROUPS, ...customGroups]}
+                        onAddGroup={handleAddGroup}
                     />
                 )}
 
